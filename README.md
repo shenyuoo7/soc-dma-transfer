@@ -2,24 +2,21 @@
 
 为两个 DMA 请求源共享一个后端设计控制通路。系统在持续竞争时分配受理机会，并把可能跨多拍返回的响应送回发起方，避免后发请求接收前笔传输的数据。
 
-**[查看核心源码 · `idma_dual_frontend.sv`](idma_dual_frontend.sv)**
+## 系统源码
 
-[tb_idma_dual_frontend.sv](tb_idma_dual_frontend.sv)
+系统采用 [iDMA](https://github.com/pulp-platform/iDMA/tree/a6b1d6657c03998b6df0baf905d7babd006ba614) 的源码快照，点击下列目录或文件即可查看实现。
 
-## 快速运行
+- [DMA核心RTL](src)
+- [测试平台](test)
+- [集成目标](target)
 
-在本仓库根目录运行。环境要求：Icarus Verilog 和 vvp。
+[原工程构建与运行说明](README.upstream.md)
 
-```sh
-sh run.sh
-```
+## 本仓库扩展
 
-## 验证范围
+**[查看核心源码 · `idma_dual_frontend.sv`](project-extensions/soc-dma-transfer/idma_dual_frontend.sv)**
 
-Icarus 模块仿真中，两路持续竞争时连续四轮依次受理源 0、源 0、源 1。全程核对 19 次请求握手与 36 个响应拍，接收端暂停时响应归属保持正确。
+[扩展说明、输入样例及运行步骤](project-extensions/soc-dma-transfer/README.md)。运行其中命令前，将当前目录切换到 `project-extensions/soc-dma-transfer`。
 
-[输入格式、接口说明与更多用法](IMPLEMENTATION.md)
+原工程的 GitHub Actions 配置保存在 `.github/upstream-workflows/`，可在本地查阅。
 
-## 接口与来源
-
-接口或数据格式参考 iDMA。[来源与对应版本](UPSTREAM.md)

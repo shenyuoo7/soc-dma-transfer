@@ -1,0 +1,116 @@
+# Copyright 2023 ETH Zurich and University of Bologna.
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+
+# Authors:
+# - Paul Scheffler <paulsc@iis.ee.ethz.ch>
+# - Thomas Benz <tbenz@iis.ee.ethz.ch>
+
+name: lint
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+
+  lint-license:
+    runs-on: ubuntu-latest
+    steps:
+    -
+      name: Checkout
+      uses: actions/checkout@v5
+    -
+      name: Check license
+      uses: pulp-platform/pulp-actions/lint-license@v2.5.0
+      with:
+        license: |
+          Copyright (\d{4}(-\d{4})?\s)?.+
+          (Solderpad Hardware License, Version 0.51|Licensed under the Apache License, Version 2.0), see LICENSE for details.
+          SPDX-License-Identifier: (SHL-0.51|Apache-2.0)
+        # Exclude generated headers (no license checker support for optional lines)
+        exclude_paths: |
+          target/sim/vsim/wave/tpl/*.do.tpl
+
+  # lint-sv is -diff scoped; this one checks all of src/
+  lint-sv-tree:
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v5
+      -
+        name: Install Verible
+        uses: chipsalliance/verible-actions-common/install-verible@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          verible_version: "v0.0-3318-g8d254167"
+      -
+        name: Lint all of src
+        run: make idma_lint_sv
+
+  lint-sv:
+    runs-on: ubuntu-latest
+    steps:
+    -
+      name: Checkout
+      uses: actions/checkout@v5
+    -
+      name: Run Verible
+      uses: chipsalliance/verible-linter-action@main
+      with:
+        paths: src
+        extra_args: "--waiver_files .github/verible.waiver"
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        fail_on_error: true
+        reviewdog_reporter: github-check
+
+  lint-python:
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v5
+      -
+        name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.9
+      -
+        name: Lint Python
+        run: |
+          pip install flake8
+          flake8 --max-line-length 100 --extend-ignore E128 .
+
+  lint-yaml:
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v5
+      -
+        name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.9
+      -
+        name: Lint Yaml
+        uses: ibiqlik/action-yamllint@v3
+        with:
+          file_or_dir: Bender.yml src/db/*.yml
+          config_file: .github/yamllint-conf.yml
+
+  lint-author:
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v5
+      -
+        name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+            enable-cache: true
+      -
+        name: Lint authors
+        run: uv run --locked python3 util/lint-authors.py .github/authors-cfg.yaml

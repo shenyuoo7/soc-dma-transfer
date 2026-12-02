@@ -1,0 +1,6 @@
+Bender.yml
+include/*
+!include/.gitkeep
+*.sv
+*.hjson
+.vidma_ids

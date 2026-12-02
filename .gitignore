@@ -1,0 +1,16 @@
+.bender
+doc/build
+scripts/__pycache__
+contributions.txt
+open_todos.txt
+gmon.out
+.nfs*
+nonfree
+!target/*
+working_dir
+bender
+todo
+.venv
+modelsim.ini
+# for emacs enjoyers
+**/*.~undo-tree~

@@ -1,0 +1,60 @@
+# Copyright 2023 ETH Zurich and University of Bologna.
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+
+# Authors:
+# - Paul Scheffler <paulsc@iis.ee.ethz.ch>
+# - Thomas Benz <tbenz@iis.ee.ethz.ch>
+
+name: analyze
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+
+  analyze-contributors:
+    runs-on: ubuntu-latest
+    steps:
+    -
+      name: Checkout
+      uses: actions/checkout@v5
+    -
+      name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+          enable-cache: true
+    -
+      name: List contributors
+      run: uv run --locked scripts/list-contributors | tee contributions.txt
+    -
+      name: Upload contributions.txt
+      uses: actions/upload-artifact@v5
+      with:
+        name: contributions
+        path: contributions.txt
+        retention-days: 7
+
+  analyze-todos:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+    -
+      name: Checkout
+      uses: actions/checkout@v5
+    -
+      name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+          enable-cache: true
+    -
+      name: List todos
+      run: uv run --locked scripts/list-todos | tee open_todos.txt
+    -
+      name: Upload todos.txt
+      uses: actions/upload-artifact@v5
+      with:
+        name: open_todos
+        path: open_todos.txt
+        retention-days: 7

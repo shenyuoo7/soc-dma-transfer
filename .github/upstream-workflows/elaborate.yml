@@ -1,0 +1,109 @@
+# Copyright 2026 ETH Zurich and University of Bologna.
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+
+# Author:
+# - Daniel Keller <dankeller@iis.ee.ethz.ch>
+
+# License-free elaboration matrix; the run set is jobs/jobs.json
+
+name: elaborate
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  codegen-consistency:
+    runs-on: ubuntu-24.04
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v4
+      -
+        name: Set up toolchain
+        uses: ./.github/actions/verify-setup
+      -
+        name: Check jobs.json, the CI matrix and codegen determinism
+        run: uv run --locked make idma_verify_codegen
+
+  elab-backend:
+    strategy:
+      fail-fast: false
+      matrix:
+        id:
+          - rw_axi
+          - r_obi_w_axi
+          - r_axi_w_obi
+          - rw_axi_rw_axis
+          - rw_obi
+          - r_obi_rw_init_w_axi
+          - r_axi_rw_init_rw_obi
+          - rw_axi_rw_init_rw_obi
+          - r_init_rw_axi_rw_obi
+    runs-on: ubuntu-24.04
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v4
+      -
+        name: Set up toolchain
+        uses: ./.github/actions/verify-setup
+        with:
+          verilator: 'true'
+          ccache-key: elab-${{ matrix.id }}
+      -
+        name: Generate RTL
+        run: uv run --locked make idma_hw_all
+      -
+        name: Elaborate ${{ matrix.id }}
+        run: uv run --locked make idma_verify_backend IDMA_VERIFY_ID=${{ matrix.id }}
+
+  elab-shared-tops:
+    runs-on: ubuntu-24.04
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v4
+      -
+        name: Set up toolchain
+        uses: ./.github/actions/verify-setup
+        with:
+          verilator: 'true'
+      -
+        name: Generate RTL
+        run: uv run --locked make idma_hw_all
+      -
+        name: Elaborate the shared synthesis tops
+        run: uv run --locked make idma_verify_shared
+
+  elab-tb-shared:
+    runs-on: ubuntu-24.04
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v4
+      -
+        name: Set up toolchain
+        uses: ./.github/actions/verify-setup
+      -
+        name: Generate RTL
+        run: uv run --locked make idma_hw_all
+      -
+        name: Elaborate the shared testbenches
+        run: uv run --locked make idma_verify_tb_shared
+
+  elab-multihead:
+    runs-on: ubuntu-24.04
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v4
+      -
+        name: Set up toolchain
+        uses: ./.github/actions/verify-setup
+        with:
+          verilator: 'true'
+      -
+        name: Elaborate the multi-head variants and testbenches
+        run: uv run --locked make idma_verify_multihead
