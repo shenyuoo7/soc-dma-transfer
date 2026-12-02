@@ -15,7 +15,7 @@ final response per accepted transfer and reset both sides together. The
 wait bound is measured in accepted grants while both inputs stay valid.
 Downstream backpressure and transfer completion can delay physical cycles.
 
-Run `sh portfolio/run.sh` with Icarus. This exercises the arbitration and
+Run `sh run.sh` with Icarus. This exercises the arbitration and
 response contract with opaque descriptors, including stalls and reset.
 AXI memory transfers, multi-request iDMA throughput and backend integration
 require a separate test.
