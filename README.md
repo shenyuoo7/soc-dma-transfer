@@ -1,20 +1,21 @@
-# PULP iDMA 双源请求仲裁与响应路由系统
+# PULP iDMA 双请求源仲裁与完成响应路由
 
-为两个 DMA 请求源共享一个后端设计控制通路。系统在持续竞争时分配受理机会，并把可能跨多拍返回的响应送回发起方，避免后发请求接收前笔传输的数据。
+PULP iDMA 由前端接收传输请求，中间级可把任务拆成一维搬运，后端按源地址、目的地址和长度执行读写。这里实现的是两个请求源共享后端时的控制逻辑。仲裁器按 iDMA 后端的 valid/ready 约定转发描述符，记住本次发起方，再把每一拍完成响应送回该源。
 
-## 仿真双源请求的仲裁与响应归属
+## 一笔请求从等待到释放
 
-运行环境为 Icarus Verilog 和 vvp。
+1. 源 1 先提供描述符，后端暂缓接收。即使源 0 在下一拍也提出请求，仲裁器仍锁定源 1，直到握手。等待期间由请求源保持描述符稳定。
+2. 请求受理后，硬件登记归属，同一时间只保留一笔在途命令。若源 1 暂停接收，即使源 0 就绪，也会向后端施加反压。
+3. 最后一拍响应必须同时满足 valid、ready 和 `rsp_last_i`，仲裁器才释放归属。后端集成时，该结束标记取自响应的 `last` 字段。
+
+两路持续有效时按“源 0、源 0、源 1”分配受理机会，只有一路有效时允许它连续使用后端。权重按成功握手累计，所以响应停顿会拉长实际等待的时钟数。
+
+## 重放四轮同时竞争
+
+从仓库根目录运行，需要 sh、Icarus Verilog 和 vvp。
 
 ```sh
-cd project-extensions/soc-dma-transfer
-sh run.sh
+sh project-extensions/soc-dma-transfer/run.sh
 ```
 
-Icarus 模块仿真中，两路持续竞争时连续四轮依次受理源 0、源 0、源 1。全程核对 19 次请求握手与 36 个响应拍，接收端暂停时响应归属保持正确。
-
-## 实现与文档
-
-- [查看核心源码 · idma_dual_frontend.sv](project-extensions/soc-dma-transfer/idma_dual_frontend.sv)
-- [DMA核心RTL](src) · [测试平台](test) · [集成目标](target)
-- [接口、输入格式与示例](project-extensions/soc-dma-transfer/IMPLEMENTATION.md) · [PULP iDMA 工程文档](README.upstream.md)
+结果为 `PASS: 19 request acceptances and 36 response beats`。测试台在每笔完整事务上核对两拍响应，并分别停顿普通拍和最后一拍。19 笔已受理请求中有一笔在响应前被复位清除，其余 18 笔共完成 36 拍。仿真用 64 位描述符和 32 位响应验证控制通路，AXI 内存搬运与带宽需接入 iDMA 后端后验证。
