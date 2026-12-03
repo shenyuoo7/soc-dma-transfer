@@ -17,8 +17,4 @@ Icarus 模块仿真中，两路持续竞争时连续四轮依次受理源 0、�
 
 - [查看核心源码 · idma_dual_frontend.sv](project-extensions/soc-dma-transfer/idma_dual_frontend.sv)
 - [DMA核心RTL](src) · [测试平台](test) · [集成目标](target)
-- [接口、输入格式与示例](project-extensions/soc-dma-transfer/IMPLEMENTATION.md)
-
-## 开源组件与许可
-
-PULP iDMA 提供DMA 后端与传输接口。 [PULP iDMA 固定版本](https://github.com/pulp-platform/iDMA/tree/a6b1d6657c03998b6df0baf905d7babd006ba614) · [构建文档](README.upstream.md) · [许可说明](LICENSE)
+- [接口、输入格式与示例](project-extensions/soc-dma-transfer/IMPLEMENTATION.md) · [PULP iDMA 工程文档](README.upstream.md)
